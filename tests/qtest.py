@@ -31,6 +31,10 @@ import sys
 from qsimov.samples.djcircuit import DJAlgCircuit
 from sympy.physics.quantum import TensorProduct
 
+from qsimov.cores import sdoki
+
+_cores = {"cpu": doki, "sdoki": sdoki}
+
 
 # th, ph, la = sp.symbols("θ φ λ", real=True)
 
@@ -100,7 +104,7 @@ def entangle_system(s, id, id2):
     return res
 
 
-def inversion_tests(verbose=False):
+def inversion_tests(verbose=False, core=doki):
     """Test gate inversion."""
     if verbose:
         print("  Testing gate inversion...")
@@ -130,10 +134,10 @@ def inversion_tests(verbose=False):
             print("    Michael Bay visited your simulator...")
         raise AssertionError("Failed dagger test")
 
-    r = qj.QRegistry(2)
-    er = qj.QRegistry(2)
-    s = qj.QSystem(2)
-    es = qj.QSystem(2)
+    r = qj.QRegistry(2, doki=core)
+    er = qj.QRegistry(2, doki=core)
+    s = qj.QSystem(2, doki=core)
+    es = qj.QSystem(2, doki=core)
 
     aux = r.apply_gate(e)
     del r
@@ -162,10 +166,10 @@ def inversion_tests(verbose=False):
         print("    Noice")
 
 
-def entangle_test(QItem, id1, id2, verbose):
+def entangle_test(QItem, core, id1, id2, verbose):
     e = entangle_gate()
-    r = QItem(3)
-    rg = QItem(3)
+    r = QItem(3, doki=core)
+    rg = QItem(3, doki=core)
     aux = entangle_system(r, id1, id2)
     del r
     r = aux
@@ -189,7 +193,7 @@ def entangle_test(QItem, id1, id2, verbose):
     del rg
 
 
-def entangle_tests(verbose=False, useSystem=False):
+def entangle_tests(core=doki, verbose=False, useSystem=False):
     """Test entanglement."""
     if verbose:
         print("  Testing entanglement gate...")
@@ -199,14 +203,14 @@ def entangle_tests(verbose=False, useSystem=False):
     else:
         QItem = qj.QRegistry
 
-    entangle_test(QItem, 0, 1, verbose)
-    entangle_test(QItem, 0, 2, verbose)
-    entangle_test(QItem, 1, 2, verbose)
+    entangle_test(QItem, core, 0, 1, verbose)
+    entangle_test(QItem, core, 0, 2, verbose)
+    entangle_test(QItem, core, 1, 2, verbose)
     if verbose:
         print("    Noice")
 
 
-def one_gate_tests(nq, verbose=False, QItem=qj.QRegistry):
+def one_gate_tests(nq, verbose=False, QItem=qj.QRegistry, core=doki):
     """Test application of one gate of one qubit."""
     if verbose:
         print(" One qubit gate tests:")
@@ -222,9 +226,9 @@ def one_gate_tests(nq, verbose=False, QItem=qj.QRegistry):
         if verbose:
             print("  Testing gate " + gate + " to qubit " + str(id) + "...")
         # print("    Gate: " + str(numpygate))
-        b = QItem(nq, verbose=False)
-        a = doki.registry_new(nq, False)
-        a2 = doki.registry_apply(a, sgate.gate, [id], set(), set(),
+        b = QItem(nq, doki=core, verbose=False)
+        a = core.registry_new(nq, False)
+        a2 = core.registry_apply(a, sgate.gate, [id], set(), set(),
                                  -1, False)
         del a
         if verbose:
@@ -233,7 +237,7 @@ def one_gate_tests(nq, verbose=False, QItem=qj.QRegistry):
         del b
         if verbose:
             print("    QSimov done")
-        a2_state = np.array([doki.registry_get(a2, i, False, False)
+        a2_state = np.array([core.registry_get(a2, i, False, False)
                              for i in range(size)])
         b2_state = b2.get_state()
         if not np.allclose(a2_state, b2_state):
@@ -274,7 +278,7 @@ def _add_two_U():
                 is_own_inverse=False, overwrite=True)
 
 
-def two_gate_tests(nq, verbose=False, QItem=qj.QRegistry):
+def two_gate_tests(nq, verbose=False, QItem=qj.QRegistry, core=doki):
     """Test application of one gate of two qubits."""
     if verbose:
         print(" Two qubit gate tests:")
@@ -295,9 +299,9 @@ def two_gate_tests(nq, verbose=False, QItem=qj.QRegistry):
             sgate = qj.SimpleGate(gate)
             if verbose:
                 print(f"  Testing gate {gate} to qubits {id1} and {id2}...")
-            b = QItem(nq, verbose=False)
-            a = doki.registry_new(nq, False)
-            a2 = doki.registry_apply(a, sgate.gate, [id1, id2], set(), set(),
+            b = QItem(nq, doki=core, verbose=False)
+            a = core.registry_new(nq, False)
+            a2 = core.registry_apply(a, sgate.gate, [id1, id2], set(), set(),
                                      -1, verbose)
             del a
             if verbose:
@@ -306,7 +310,7 @@ def two_gate_tests(nq, verbose=False, QItem=qj.QRegistry):
             del b
             if verbose:
                 print("    QSimov done")
-            a2_state = np.array([doki.registry_get(a2, i, False, False)
+            a2_state = np.array([core.registry_get(a2, i, False, False)
                                  for i in range(size)])
             b2_state = b2.get_state()
             if not np.allclose(a2_state, b2_state):
@@ -328,7 +332,7 @@ def two_gate_tests(nq, verbose=False, QItem=qj.QRegistry):
             del b2
 
 
-def controlled_gate_tests(nq, verbose=False, QItem=qj.QRegistry):
+def controlled_gate_tests(nq, verbose=False, QItem=qj.QRegistry, core=doki):
     """Test application of controlled gates."""
     if verbose:
         print(" Controlled gate tests:")
@@ -349,9 +353,9 @@ def controlled_gate_tests(nq, verbose=False, QItem=qj.QRegistry):
         if verbose:
             print(f"  Testing gate {gate} to qubit {id} and {isControl} ...")
         # print("    Gate: " + str(numpygate))
-        b = QItem(nq, verbose=False)
-        a = doki.registry_new(nq, False)
-        a2 = doki.registry_apply(a, sgate.gate, [id], controls, anticontrols,
+        b = QItem(nq, doki=core, verbose=False)
+        a = core.registry_new(nq, False)
+        a2 = core.registry_apply(a, sgate.gate, [id], controls, anticontrols,
                                  -1, False)
         del a
         if verbose:
@@ -361,7 +365,7 @@ def controlled_gate_tests(nq, verbose=False, QItem=qj.QRegistry):
         del b
         if verbose:
             print("    QSimov done")
-        a2_state = np.array([doki.registry_get(a2, i, False, False)
+        a2_state = np.array([core.registry_get(a2, i, False, False)
                              for i in range(size)])
         b2_state = b2.get_state()
         if not np.allclose(a2_state, b2_state):
@@ -382,12 +386,12 @@ def controlled_gate_tests(nq, verbose=False, QItem=qj.QRegistry):
         del b2
 
 
-def measure_registry_tests(nq, verbose=False):
+def measure_registry_tests(nq, verbose=False, core=doki):
     """Test measurement with QRegistry."""
     if verbose:
         print(" Measure QRegistry tests:")
     for id in range(nq):
-        reg = qj.QRegistry(nq)
+        reg = qj.QRegistry(nq, doki=core)
         reg2 = reg.apply_gate("X", targets=id)
         del reg
         reg = reg2
@@ -424,7 +428,7 @@ def measure_registry_tests(nq, verbose=False):
         print("    Noice")
 
 
-def compare_state(r, state, rdm0, rdm1, srt0=1, srt1=1, verbose=False):
+def compare_state(r, state, rdm0, rdm1, srt0=1, srt1=1, verbose=False, core=doki):
     """Compare states, reduced density matrices and reduced traces.
 
     Positional arguments:
@@ -506,11 +510,11 @@ def compare_state(r, state, rdm0, rdm1, srt0=1, srt1=1, verbose=False):
     return True
 
 
-def tool_test(verbose=False):
+def tool_test(core=doki, verbose=False):
     """Test QRegistry states, density matrix, reduced dm and reduced trace."""
     if verbose:
         print(" Tools for QRegistry:")
-    reg = qj.QRegistry(2)
+    reg = qj.QRegistry(2, doki=core)
     state = np.array([1, 0, 0, 0])
     rdm0 = np.array([1, 0, 0, 0]).reshape((2, 2))
     rdm1 = rdm0[:]
@@ -550,8 +554,8 @@ def tool_test(verbose=False):
     del reg
 
 
-def measure_system_minitest(verbose=False):
-    s = qj.QSystem(2)
+def measure_system_minitest(core=doki, verbose=False):
+    s = qj.QSystem(2, doki=core)
     s = s.apply_gate("X", targets=0)
     s, res = s.measure({0})
     if res != [1, None]:
@@ -605,12 +609,12 @@ def measure_system_minitest(verbose=False):
         raise AssertionError()
 
 
-def measure_system_tests(nq, entangle=False, remove=False, verbose=False):
+def measure_system_tests(nq, entangle=False, remove=False, core=doki, verbose=False):
     """Test measurement with QSystem."""
     if verbose:
         print(f" Measure QSystem tests with entangle={entangle}:")
     for id in range(nq):
-        reg = qj.QSystem(nq)
+        reg = qj.QSystem(nq, doki=core)
         if entangle:
             for control in range(1, nq, 2):
                 reg2 = reg.apply_gate("X", targets=control-1, controls=control)
@@ -710,7 +714,7 @@ def _deutsch_aux(executor, nq, gate):
     return mes, mes2[:-1]
 
 
-def deutschTests(nq, verbose=False, useSystem=False, optimize=False):
+def deutschTests(nq, core_name="CPU", verbose=False, useSystem=False, optimize=False):
     """Test Deutsch-Jozsa algorithm for the specified number of qubits."""
     if verbose:
         print(" Deutsch circuit (" + (qj.QSystem.__name__ if useSystem
@@ -718,7 +722,8 @@ def deutschTests(nq, verbose=False, useSystem=False, optimize=False):
     executor = qj.Drewom(qmachine="doki",
                          extra={"num_threads": -1,
                                 "random_generator": np.random.rand,
-                                "use_system": useSystem})
+                                "use_system": useSystem,
+                                "core": core_name})
     for id in range(nq - 1):
         gate = Bal(nq, id)
         mes, mes2 = _deutsch_aux(executor, nq, gate)
@@ -743,7 +748,7 @@ def deutschTests(nq, verbose=False, useSystem=False, optimize=False):
         print("    Noice")
 
 
-def teleportation_tests(verbose=False, useSystem=False, num_shots=16, optimize=False):
+def teleportation_tests(core_name="CPU", verbose=False, useSystem=False, num_shots=16, optimize=False):
     """Execute teleportation algorithm related tests."""
     rands = np.random.rand(3) * 2 * np.pi - np.pi
     gate = "U(" + ",".join([str(angle)
@@ -758,7 +763,8 @@ def teleportation_tests(verbose=False, useSystem=False, num_shots=16, optimize=F
                          extra={"num_threads": -1,
                                 "random_generator": np.random.rand,
                                 "use_system": useSystem,
-                                "return_struct": True})
+                                "return_struct": True,
+                                "core": core_name})
     circuit = TeleportationCircuit(gate)
     mess = executor.execute(circuit, shots=num_shots)
     for i in range(num_shots):
@@ -832,7 +838,7 @@ def all_gate_tests(seed=None, verbose=False):
 
 
 def data_structure_tests(minqubits, maxqubits, seed=None, verbose=False,
-                         QItem=qj.QRegistry):
+                         QItem=qj.QRegistry, core=doki):
     """Execute all data structure tests."""
     if not (seed is None):
         rnd.seed(seed)
@@ -840,24 +846,25 @@ def data_structure_tests(minqubits, maxqubits, seed=None, verbose=False,
     for nq in range(minqubits, maxqubits + 1):
         if verbose:
             print("Testing with " + str(nq) + " qubit " + QItem.__name__)
-        one_gate_tests(nq, verbose=verbose, QItem=QItem)
+        one_gate_tests(nq, core=core, verbose=verbose, QItem=QItem)
         if nq >= 2:
-            two_gate_tests(nq, verbose=verbose, QItem=QItem)
-            controlled_gate_tests(nq, verbose=verbose, QItem=QItem)
+            two_gate_tests(nq, verbose=verbose, QItem=QItem, core=core)
+            controlled_gate_tests(nq, verbose=verbose, QItem=QItem, core=core)
         if QItem == qj.QRegistry:
-            measure_registry_tests(nq, verbose=verbose)
+            measure_registry_tests(nq, core=core, verbose=verbose)
         else:
-            measure_system_tests(nq, entangle=False, verbose=verbose)
+            measure_system_tests(nq, entangle=False, core=core, verbose=verbose)
             if nq >= 2:
-                measure_system_tests(nq, entangle=True, verbose=verbose)
+                measure_system_tests(nq, entangle=True, core=core, verbose=verbose)
     if QItem == qj.QRegistry:
         # get_state, density_matrix,
         # reduced_density_matrix and reduced_trace tests
-        tool_test(verbose=verbose)
+        tool_test(core=core, verbose=verbose)
 
 
-def high_level_tests(minqubits, maxqubits, seed=None, verbose=False):
+def high_level_tests(minqubits, maxqubits, core_name="CPU", seed=None, verbose=False):
     """Test high level structures: QGate and QCircuit."""
+    core = sdoki if core_name == "SDOKI" else doki
     if not (seed is None):
         rnd.seed(seed)
         np.random.seed(seed)
@@ -865,23 +872,23 @@ def high_level_tests(minqubits, maxqubits, seed=None, verbose=False):
     if verbose:
         print("Testing QGate inversion and application")
     # Dagger/Inversion QGate tests
-    inversion_tests(verbose=verbose)
+    inversion_tests(verbose=verbose, core=core)
     # Entanglement QGate with QRegistry tests
-    entangle_tests(verbose=verbose, useSystem=False)
+    entangle_tests(verbose=verbose, useSystem=False, core=core)
     # Entanglement QGate with QSystem tests
-    entangle_tests(verbose=verbose, useSystem=True)
+    entangle_tests(verbose=verbose, useSystem=True, core=core)
     if maxqubits > 1:
         for nq in range(2, maxqubits + 1):
             if verbose:
                 print("Testing Deutsch with " + str(nq) + " qubit circuits")
             # Deutsch-Josza algorithm with QRegistry tests
-            deutschTests(nq, verbose=verbose, useSystem=False)
+            deutschTests(nq, core_name=core_name, verbose=verbose, useSystem=False)
             # Deutsch-Josza algorithm with QSystem tests
-            deutschTests(nq, verbose=verbose, useSystem=True)
+            deutschTests(nq, core_name=core_name, verbose=verbose, useSystem=True)
     # Teleportation algorithm with QRegistry tests
-    teleportation_tests(verbose=verbose, useSystem=False)
+    teleportation_tests(verbose=verbose, useSystem=False, core_name=core_name)
     # Teleportation algorithm with QSystem tests
-    teleportation_tests(verbose=verbose, useSystem=True)
+    teleportation_tests(verbose=verbose, useSystem=True, core_name=core_name)
     # Control and anticontrol check for QGate
     add_operation_tests(qj.QGate, verbose=verbose)
     # Control and anticontrol check for QCircuit
@@ -891,7 +898,7 @@ def high_level_tests(minqubits, maxqubits, seed=None, verbose=False):
 def main():
     """Execute all tests."""
     argv = sys.argv[1:]
-    if 2 <= len(argv) <= 4:
+    if 2 <= len(argv) <= 5:
         minqubits = int(argv[0])
         if minqubits < 1:
             print("minimum number of qubits must be at least 1")
@@ -899,12 +906,16 @@ def main():
         if maxqubits < minqubits:
             print("minimum number of qubits cannot be greater than maximum")
         verbose = False
+        core_name = "cpu"
+        if len(argv) >= 3:
+            core_name = argv[2]
+        core = _cores[core_name]
         seed = None
-        verbose_location = 3
-        if len(argv) == 4 or (len(argv) == 3 and argv[2].isnumeric()):
-            seed = int(argv[2])
-        elif len(argv) == 3:
-            verbose_location = 2
+        verbose_location = 4
+        if len(argv) == 5 or (len(argv) == 4 and argv[3].isnumeric()):
+            seed = int(argv[3])
+        elif len(argv) == 4:
+            verbose_location = 3
         if len(argv) == verbose_location + 1:
             verbose = argv[verbose_location].lower() == "true"
             if not verbose and argv[verbose_location].lower() != "false":
@@ -917,16 +928,16 @@ def main():
         all_gate_tests(seed=seed, verbose=verbose)
         print("\tTesting QRegistry...")
         data_structure_tests(minqubits, maxqubits, seed=seed, verbose=verbose,
-                             QItem=qj.QRegistry)
+                             QItem=qj.QRegistry, core=core)
         print("\tTesting QSystem...")
         data_structure_tests(minqubits, maxqubits, seed=seed, verbose=verbose,
-                             QItem=qj.QSystem)
+                             QItem=qj.QSystem, core=core)
         print("\tTesting QGate and QCircuit...")
-        high_level_tests(minqubits, maxqubits, seed=seed, verbose=verbose)
+        high_level_tests(minqubits, maxqubits, seed=seed, verbose=verbose, core_name=core_name)
         print("PEACE AND TRANQUILITY")
     else:
         print("Syntax: " + sys.argv[0] + " <minimum number of qubits (min 1)>",
-              "<maximum number of qubits> <seed (optional)> " +
+              "<maximum number of qubits> <core (optional)> <seed (optional)> " +
               "<verbose (optional)")
 
 

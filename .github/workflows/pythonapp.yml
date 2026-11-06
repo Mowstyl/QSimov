@@ -32,4 +32,4 @@ jobs:
         pip install dist/qsimov-*-py3-none-any.whl
     - name: Test
       run: |
-        python tests/qtest.py 1 8 False
+        python tests/qtest.py 1 8 cpu False

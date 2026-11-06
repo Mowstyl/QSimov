@@ -235,8 +235,10 @@ def execute(qcircuit, random_generator=np.random.rand, num_threads=-1,
         import doki_gpu as doki
     elif core.upper() == "MPI":
         import doki_mpi as doki
+    elif core.upper() == "SDOKI":
+        import qsimov.cores.sdoki as doki
     elif isinstance(core, str):
-        raise ValueError("Unknown Doki core. Valid values: CPU, GPU or MPI")
+        raise ValueError("Unknown Doki core. Valid values: CPU, GPU, MPI or SDOKI")
     else:
         doki = core
     this_struct = QSystem
